@@ -12,6 +12,7 @@
   <ItemGroup>
     <ProjectReference Include="../../src/AcadPaletteSetXData.UI/AcadPaletteSetXData.UI.csproj" Condition="'$(UseReleaseAssembly)' != 'true'" />
     <ProjectReference Include="../../src/acadPaletteSetXDATA/acadPaletteSetXDATA.csproj" Condition="'$(UseReleaseAssembly)' == 'true' and '$(NanoCadVersion)' == ''" />
+    <ProjectReference Include="../NanoCadMetadataStub/NanoCadMetadataStub.csproj" Condition="'$(TargetFramework)' == 'net6.0-windows'" />
     <ProjectReference Include="../../src/ncadPaletteSetXDATA/ncadPaletteSetXDATA.csproj" Condition="'$(UseReleaseAssembly)' == 'true' and '$(NanoCadVersion)' != ''" />
   </ItemGroup>
   <ItemGroup>

@@ -61,6 +61,7 @@ foreach (var host in new[] { "hostmgd", "hostdbmgd" })
     var md = pe.GetMetadataReader();
     var reference = metadata.AssemblyReferences.Select(metadata.GetAssemblyReference)
         .Single(r => metadata.GetString(r.Name).Equals(host, StringComparison.OrdinalIgnoreCase));
+    Console.WriteLine($"{host} {reference.Version}");
     if (reference.Version != md.GetAssemblyDefinition().Version)
         throw new InvalidDataException("Wrong SDK version for " + host);
     var reports = md.MethodDefinitions.Where(h => md.GetString(md.GetMethodDefinition(h).Name) == "Report"

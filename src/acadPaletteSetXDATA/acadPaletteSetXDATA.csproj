@@ -21,7 +21,7 @@
     <Page Include="../AcadPaletteSetXData.UI/Themes/*.xaml" Link="Themes/%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="AutoCAD.NET" Version="[24.0.0]" PrivateAssets="all" ExcludeAssets="runtime" />
+    <PackageReference Include="AutoCAD.NET" Version="[23.1.0]" PrivateAssets="all" ExcludeAssets="runtime" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
     <!-- Formula mode of CalculatedString (issue #43): the same pinned version as AcadPaletteSetXData.Core. -->
     <PackageReference Include="NCalc" Version="[7.4.0]" PrivateAssets="all" />

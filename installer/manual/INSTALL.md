@@ -1,4 +1,4 @@
-# acadPaletteSetXDATA — ручная установка (AutoCAD 2021)
+# acadPaletteSetXDATA — ручная установка (AutoCAD 2020–2024)
 
 Архив `acadPaletteSetXDATA-manual-install-v<версия>.zip` предназначен для установки
 **без установщика и без прав администратора**: все файлы размещаются только в профиле
@@ -10,7 +10,7 @@ AutoCAD загружает плагин автоматически при зап
 | Путь в архиве | Назначение | Куда устанавливается |
 | --- | --- | --- |
 | `AppData\Roaming\Autodesk\ApplicationPlugins\acadPaletteSetXDATA.bundle\` | пакет автозагрузки AutoCAD (`PackageContents.xml` + DLL) | `%APPDATA%\Autodesk\ApplicationPlugins\acadPaletteSetXDATA.bundle\` |
-| `…\acadPaletteSetXDATA.bundle\Contents\AutoCAD2021-2024\acadPaletteSetXDATA.dll` | плагин для **AutoCAD 2021** x64 (.NET Framework 4.8) | — |
+| `…\acadPaletteSetXDATA.bundle\Contents\AutoCAD2021-2024\acadPaletteSetXDATA.dll` | плагин для **AutoCAD 2020–2024** x64 (.NET Framework 4.8) | — |
 | `install.cmd` | копирует пакет в профиль пользователя | — |
 | `uninstall.cmd` | удаляет пакет из профиля пользователя | — |
 | `release-manifest.txt` | версия, commit и SHA-256 файлов архива | — |
@@ -48,12 +48,12 @@ AutoCAD загружает плагин автоматически при зап
 %APPDATA%\Autodesk\ApplicationPlugins\acadPaletteSetXDATA.bundle\Contents\AutoCAD2021-2024\acadPaletteSetXDATA.dll
 ```
 
-## 3. AutoCAD 2021
+## 3. AutoCAD 2020–2024
 
 AutoCAD автоматически загружает пакеты из папки пользователя
 `%APPDATA%\Autodesk\ApplicationPlugins`, поэтому достаточно запустить AutoCAD.
 
-1. Запустите AutoCAD 2021.
+1. Запустите AutoCAD 2020–2024.
 2. Если появится предупреждение безопасности о загрузке `acadPaletteSetXDATA.dll`, выберите
    **«Всегда загружать»** либо добавьте папку в доверенные пути (команда `OPTIONS` →
    «Файлы» → «Надёжные папки» или системная переменная `TRUSTEDPATHS`):

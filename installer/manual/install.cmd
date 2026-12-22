@@ -25,8 +25,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-ChildItem -LiteralPa
 
 echo.
 echo Готово.
-echo   AutoCAD 2021: %TARGET%
-echo Запустите AutoCAD 2021: команда XDATAPALETTE показывает и скрывает панель XDATA.
+echo   AutoCAD 2020-2024: %TARGET%
+echo Запустите AutoCAD 2020-2024: команда XDATAPALETTE показывает и скрывает панель XDATA.
 echo Подробности - в файле INSTALL.md.
 pause
 exit /b 0

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Issue #39: AutoCAD Autoloader bundle of the manual install (%APPDATA%\Autodesk\ApplicationPlugins\acadPaletteSetXDATA.bundle).
      scripts/New-AcadPaletteSetXDataPackage.ps1 (-ManualInstallZipPath) sets AppVersion to the release version. -->
-<ApplicationPackage SchemaVersion="1.0" AutodeskProduct="AutoCAD" ProductType="Application" Name="acadPaletteSetXDATA" AppVersion="0.0.0" ProductCode="{dad36109-0e0e-411e-9681-4259d2b90a08}" UpgradeCode="{9c948433-c934-4767-9470-ae1a38762682}" Description="Панель «Свойства XDATA» для AutoCAD 2021" Author="veb86">
+<ApplicationPackage SchemaVersion="1.0" AutodeskProduct="AutoCAD" ProductType="Application" Name="acadPaletteSetXDATA" AppVersion="0.0.0" ProductCode="{dad36109-0e0e-411e-9681-4259d2b90a08}" UpgradeCode="{9c948433-c934-4767-9470-ae1a38762682}" Description="Панель «Свойства XDATA» для AutoCAD 2020–2024" Author="veb86">
   <CompanyDetails Name="veb86" Url="https://github.com/veb86/acadPaletteSetXDATA" />
   <Components>
     <ComponentEntry AppName="acadPaletteSetXDATA" AppType=".Net" ModuleName="./Contents/AutoCAD2021-2024/acadPaletteSetXDATA.dll" LoadOnAutoCADStartup="True" LoadOnCommandInvocation="True">

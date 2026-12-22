@@ -1,13 +1,24 @@
+#if NANOCAD
+using AcException = Teigha.Runtime.Exception;
+#else
+using AcException = Autodesk.AutoCAD.Runtime.Exception;
+#endif
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using AcadPaletteSetXData.Core;
+#if NANOCAD
+using HostMgd.ApplicationServices;
+using Teigha.DatabaseServices;
+using HostMgd.EditorInput;
+using AcApplication = HostMgd.ApplicationServices.Application;
+#else
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
-using Autodesk.AutoCAD.Internal.PropertyInspector;
 using AcApplication = Autodesk.AutoCAD.ApplicationServices.Core.Application;
+#endif
 
 namespace AcadPaletteSetXData.AutoCAD;
 
@@ -104,7 +115,7 @@ internal sealed class AutoCadSelectionSource : ISelectionSource, ISelectionCount
     {
         if (disposed || !tracking) return;
         Bind(documents.MdiActiveDocument);
-        if (!pending || (document != null && !document.Editor.IsQuiescent)) return;
+        if (!pending || (document != null && !CadHostApi.IsIdle(document))) return;
         pending = false;
         SelectionChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -148,7 +159,7 @@ internal sealed class AutoCadSelectionSource : ISelectionSource, ISelectionCount
                     if (!(transaction.GetObject(id, OpenMode.ForRead) is Entity entity)) continue;
                     snapshots.Add(reader.ReadEntity(entity, typeDisplayName: TypeDisplayName(entity)));
                 }
-                catch (Autodesk.AutoCAD.Runtime.Exception error)
+                catch (AcException error)
                 {
                     snapshots.Add(new EntityDataSnapshot(id.Handle.ToString(), "Объект", Array.Empty<DataValue>(), Array.Empty<DataRecord>(), error.Message));
                 }
@@ -180,7 +191,7 @@ internal sealed class AutoCadSelectionSource : ISelectionSource, ISelectionCount
     {
         try
         {
-            var name = ObjectPropertyManagerProperties.GetDisplayName(entity);
+            var name = CadHostApi.GetDisplayName(entity);
             if (string.IsNullOrWhiteSpace(name) && traceEnabled)
                 document?.Editor.WriteMessage("\n[XDATAPALETTE] AutoCAD не вернул имя типа {0} [{1}].\n", entity.GetType().Name, entity.Handle);
             return name;
@@ -225,7 +236,7 @@ internal sealed class AutoCadSelectionSource : ISelectionSource, ISelectionCount
     {
         var active = document;
         if (disposed || active == null || !ReferenceEquals(active, lastReadDocument) ||
-            !ReferenceEquals(active, documents.MdiActiveDocument) || !active.Editor.IsQuiescent)
+            !ReferenceEquals(active, documents.MdiActiveDocument) || !CadHostApi.IsIdle(active))
             throw new InvalidOperationException("Документ изменился или выполняется команда; повторите ввод после обновления панели.");
         return active;
     }

@@ -1,8 +1,13 @@
 using System;
 using System.IO;
 using AcadPaletteSetXData.Core;
+#if NANOCAD
+using HostMgd.ApplicationServices;
+using AcApplication = HostMgd.ApplicationServices.Application;
+#else
 using Autodesk.AutoCAD.ApplicationServices;
 using AcApplication = Autodesk.AutoCAD.ApplicationServices.Core.Application;
+#endif
 
 namespace AcadPaletteSetXData.AutoCAD;
 
@@ -19,21 +24,26 @@ internal static class AutoCadStartup
 {
     private static readonly StartupReadiness Readiness = new StartupReadiness();
     private static readonly bool Tracing = Environment.GetEnvironmentVariable("XDATAPALETTE_TRACE") == "1";
+#if !NANOCAD
     private static bool tracking;
+#endif
     private static string? lastWaitReason;
 
     public static void Start()
     {
+#if !NANOCAD
         if (tracking) return;
         tracking = true;
         var documents = AcApplication.DocumentManager;
         documents.DocumentCreateStarted += OnDocumentCreateStarted;
         documents.DocumentCreated += OnDocumentCreateFinished;
         documents.DocumentCreationCanceled += OnDocumentCreateFinished;
+#endif
     }
 
     public static void Stop()
     {
+#if !NANOCAD
         if (!tracking) return;
         tracking = false;
         var documents = AcApplication.DocumentManager;
@@ -41,6 +51,7 @@ internal static class AutoCadStartup
         documents.DocumentCreated -= OnDocumentCreateFinished;
         documents.DocumentCreationCanceled -= OnDocumentCreateFinished;
         Readiness.DocumentCreateFinished();
+#endif
     }
 
     /// <summary>True when the startup work may run now; otherwise the caller waits for the next Idle.</summary>
@@ -52,7 +63,11 @@ internal static class AutoCadStartup
             var document = AcApplication.DocumentManager.MdiActiveDocument;
             reason = document == null
                 ? Readiness.WaitReason(false, true, true, null)
+#if NANOCAD
+                : Readiness.WaitReason(true, AcApplication.IsQuiescent, true,
+#else
                 : Readiness.WaitReason(true, AcApplication.IsQuiescent, document.Editor.IsQuiescent,
+#endif
                     Convert.ToString(document.CommandInProgress));
         }
         catch (System.Exception error)
@@ -79,6 +94,7 @@ internal static class AutoCadStartup
         catch (UnauthorizedAccessException) { }
     }
 
+#if !NANOCAD
     private static void OnDocumentCreateStarted(object sender, DocumentCollectionEventArgs args)
     {
         Readiness.DocumentCreateStarted();
@@ -90,4 +106,5 @@ internal static class AutoCadStartup
         Readiness.DocumentCreateFinished();
         Trace("чертёж открыт или открытие отменено");
     }
+#endif
 }

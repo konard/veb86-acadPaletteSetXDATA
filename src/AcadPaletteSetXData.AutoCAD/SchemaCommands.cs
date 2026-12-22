@@ -4,11 +4,19 @@ using System.IO;
 using System.Linq;
 using AcadPaletteSetXData.Core;
 using AcadPaletteSetXData.UI;
+#if NANOCAD
+using HostMgd.ApplicationServices;
+using Teigha.DatabaseServices;
+using HostMgd.EditorInput;
+using Teigha.Runtime;
+using AcApplication = HostMgd.ApplicationServices.Application;
+#else
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Runtime;
 using AcApplication = Autodesk.AutoCAD.ApplicationServices.Core.Application;
+#endif
 
 [assembly: CommandClass(typeof(AcadPaletteSetXData.AutoCAD.SchemaCommands))]
 
@@ -46,7 +54,7 @@ public static class SchemaCommands
                 : Array.Empty<EntityDataSnapshot>();
             var model = new SchemaEditorViewModel(read.Schema, ScanUsage(document.Database), selection);
             var window = new SchemaEditorWindow(model, AutoCadThemeSource.Read());
-            if (Autodesk.AutoCAD.ApplicationServices.Application.ShowModalWindow(window) != true)
+            if (CadHostApi.ShowModalWindow(window) != true)
             {
                 editor.WriteMessage("\nРедактор схемы закрыт; чертёж не изменён.\n");
                 return;

@@ -1,6 +1,11 @@
 using AcadPaletteSetXData.Core;
+#if NANOCAD
+using Teigha.Runtime;
+using AcApplication = HostMgd.ApplicationServices.Application;
+#else
 using Autodesk.AutoCAD.Runtime;
 using AcApplication = Autodesk.AutoCAD.ApplicationServices.Core.Application;
+#endif
 
 [assembly: ExtensionApplication(typeof(AcadPaletteSetXData.AutoCAD.PaletteApplication))]
 [assembly: CommandClass(typeof(AcadPaletteSetXData.AutoCAD.PaletteApplication))]

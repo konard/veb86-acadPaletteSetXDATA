@@ -3,8 +3,13 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Reflection;
 using AcadPaletteSetXData.Core;
+#if NANOCAD
+using Teigha.DatabaseServices;
+using AcException = Teigha.Runtime.Exception;
+#else
 using Autodesk.AutoCAD.DatabaseServices;
 using AcException = Autodesk.AutoCAD.Runtime.Exception;
+#endif
 
 namespace AcadPaletteSetXData.AutoCAD;
 
@@ -155,7 +160,7 @@ internal sealed class AutoCadDataReader
                 }
                 else if (item is DBDictionary) ReadDictionary(transaction, entry.Value, path, records, warnings, depth + 1, visited, recordIds);
             }
-            catch (Autodesk.AutoCAD.Runtime.Exception error) { warnings.Add(path + ": " + error.Message); }
+            catch (AcException error) { warnings.Add(path + ": " + error.Message); }
         }
     }
 }

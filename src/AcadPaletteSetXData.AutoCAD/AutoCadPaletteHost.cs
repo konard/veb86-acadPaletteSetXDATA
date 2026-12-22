@@ -2,8 +2,13 @@ using System;
 using System.Drawing;
 using AcadPaletteSetXData.Core;
 using AcadPaletteSetXData.UI;
+#if NANOCAD
+using HostMgd.Windows;
+using AcApplication = HostMgd.ApplicationServices.Application;
+#else
 using Autodesk.AutoCAD.Windows;
 using AcApplication = Autodesk.AutoCAD.ApplicationServices.Core.Application;
+#endif
 
 namespace AcadPaletteSetXData.AutoCAD;
 
@@ -26,7 +31,7 @@ internal sealed class AutoCadPaletteHost : IPaletteHost
         viewModel.Settings.CopyFrom(PaletteSettings.Load(PaletteSettings.DefaultPath));
         viewModel.Settings.PropertyChanged += OnSettingsChanged;
         // «⚙ → Настройки…» is modal to the AutoCAD main window.
-        SettingsWindow.ShowModal = window => Autodesk.AutoCAD.ApplicationServices.Application.ShowModalWindow(window);
+        SettingsWindow.ShowModal = window => CadHostApi.ShowModalWindow(window);
         view = new PaletteView(viewModel);
         palette = new PaletteSet("Свойства XDATA", PaletteId);
         try
@@ -38,7 +43,11 @@ internal sealed class AutoCadPaletteHost : IPaletteHost
             palette.DockEnabled = DockSides.Left | DockSides.Right;
             palette.KeepFocus = false;
             // One native page: WPF owns the vertical right-side navigation.
+#if NANOCAD
+            palette.AddVisual("XDATA", view);
+#else
             palette.AddVisual("XDATA", view, true);
+#endif
             selectionSource = new AutoCadSelectionSource();
             // Issue #59: the palette follows the selection only while it is shown, and does not read a selection
             // over the limit of the settings. It is created hidden; XDATAPALETTE shows it.

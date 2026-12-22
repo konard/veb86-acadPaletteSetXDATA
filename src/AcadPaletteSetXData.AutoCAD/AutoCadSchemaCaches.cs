@@ -1,9 +1,15 @@
 using System;
 using System.Collections.Generic;
 using AcadPaletteSetXData.Core;
+#if NANOCAD
+using HostMgd.ApplicationServices;
+using Teigha.DatabaseServices;
+using AcApplication = HostMgd.ApplicationServices.Application;
+#else
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using AcApplication = Autodesk.AutoCAD.ApplicationServices.Core.Application;
+#endif
 
 namespace AcadPaletteSetXData.AutoCAD;
 

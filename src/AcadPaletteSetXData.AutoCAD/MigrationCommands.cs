@@ -2,11 +2,19 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AcadPaletteSetXData.Core;
+#if NANOCAD
+using HostMgd.ApplicationServices;
+using Teigha.DatabaseServices;
+using HostMgd.EditorInput;
+using Teigha.Runtime;
+using AcApplication = HostMgd.ApplicationServices.Application;
+#else
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Runtime;
 using AcApplication = Autodesk.AutoCAD.ApplicationServices.Core.Application;
+#endif
 using static AcadPaletteSetXData.AutoCAD.SchemaCommands;
 
 [assembly: CommandClass(typeof(AcadPaletteSetXData.AutoCAD.MigrationCommands))]
@@ -112,7 +120,10 @@ public static class MigrationCommands
     private static void Show(Editor editor, IReadOnlyList<string> lines)
     {
         WriteLines(editor, lines);
+#if !NANOCAD
+        // HostMgd exposes DisplayTextScreen as a stub. Keep the report in command history there.
         if (lines.Count > TextScreenLines) Application.DisplayTextScreen = true;
+#endif
     }
 
     /// <summary>Writes the chosen objects in one transaction: an error in any of them writes nothing.</summary>

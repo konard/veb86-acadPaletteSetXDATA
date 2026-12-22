@@ -3,13 +3,20 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using AcadPaletteSetXData.Core;
+#if NANOCAD
+using HostMgd.ApplicationServices;
+using Teigha.DatabaseServices;
+using Teigha.Geometry;
+using AcApplication = HostMgd.ApplicationServices.Application;
+using AcException = Teigha.Runtime.Exception;
+#else
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
-using Autodesk.AutoCAD.Internal.PropertyInspector;
 using AcApplication = Autodesk.AutoCAD.ApplicationServices.Core.Application;
 using AcException = Autodesk.AutoCAD.Runtime.Exception;
 using InternalUtils = Autodesk.AutoCAD.Internal.Utils;
+#endif
 
 namespace AcadPaletteSetXData.AutoCAD;
 
@@ -39,7 +46,9 @@ internal sealed class AutoCadNavigatorSource : INavigatorSource, IDisposable
     private bool idleArmed;
     private bool disposed;
     private bool displayNameFailed;
+#if !NANOCAD
     private bool highlightFailed;
+#endif
     private int serial;
 
     public AutoCadNavigatorSource()
@@ -179,7 +188,7 @@ internal sealed class AutoCadNavigatorSource : INavigatorSource, IDisposable
         var key = entity.GetRXClass().Name;
         if (typeNames.TryGetValue(key, out var known)) return known;
         string? name = null;
-        try { name = ObjectPropertyManagerProperties.GetDisplayName(entity); }
+        try { name = CadHostApi.GetDisplayName(entity); }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
             if (!displayNameFailed) System.Diagnostics.Trace.WriteLine(error, "XDATAPALETTE type display name");
@@ -237,7 +246,7 @@ internal sealed class AutoCadNavigatorSource : INavigatorSource, IDisposable
         var active = disposed ? null : documents.MdiActiveDocument;
         if (active == null || ReferenceEquals(active, closing))
             throw new InvalidOperationException("Нет активного чертежа.");
-        if (!active.Editor.IsQuiescent)
+        if (!CadHostApi.IsIdle(active))
             throw new InvalidOperationException("Выполняется команда; завершите её и повторите выбор.");
         return active;
     }
@@ -263,6 +272,7 @@ internal sealed class AutoCadNavigatorSource : INavigatorSource, IDisposable
     {
         var editor = document.Editor;
         editor.SetImpliedSelection(ids);
+#if !NANOCAD
         if (!highlightFailed)
         {
             try { InternalUtils.SelectObjects(ids); }
@@ -274,6 +284,7 @@ internal sealed class AutoCadNavigatorSource : INavigatorSource, IDisposable
                 Trace(document, "Навигатор: подсветка выбора недоступна: " + error.Message);
             }
         }
+#endif
         editor.UpdateScreen();
     }
 
@@ -359,7 +370,7 @@ internal sealed class AutoCadNavigatorSource : INavigatorSource, IDisposable
     {
         if (disposed) return;
         var active = documents.MdiActiveDocument;
-        if (active != null && !active.Editor.IsQuiescent) return;
+        if (active != null && !CadHostApi.IsIdle(active)) return;
         AcApplication.Idle -= OnIdle;
         idleArmed = false;
         var relevant = !ReferenceEquals(active, lastRead) || (active != null && states.TryGetValue(active, out var state) && state.Objects.Pending);

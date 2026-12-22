@@ -190,6 +190,14 @@ try {
     & $publish @both
     Assert ($mock.Calls.Count -eq 1) 'Reruns must leave a completed two-asset release intact.'
     Assert-Failure { & $publish @parameters } 'incomplete|unexpected'
+    $all = $both.Clone()
+    $all.NanoCadZipPath = Join-Path $temporary 'ncadPaletteSetXDATA-24-26-v0.0.1.zip'
+    Copy-Item $zip $all.NanoCadZipPath
+    Assert-Failure { & $publish @all } 'incomplete'
+    $mock.Existing.assets += @{ name = (Split-Path $all.NanoCadZipPath -Leaf); size = (Get-Item $all.NanoCadZipPath).Length }
+    $mock.Calls.Clear()
+    & $publish @all
+    Assert ($mock.Calls.Count -eq 1) 'A completed three-asset release must remain intact.'
     $mock.Existing.assets = @($mock.Existing.assets[0])
     Assert-Failure { & $publish @both } 'incomplete'
     $mock.Existing = $null

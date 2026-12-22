@@ -2,7 +2,6 @@ name: Build and release acadPaletteSetXDATA
 
 on:
   push:
-    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -11,7 +10,7 @@ permissions:
 
 jobs:
   build:
-    name: AutoCAD 2021 release package
+    name: AutoCAD 2020–2024 and nanoCAD 24–26 packages
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
@@ -20,13 +19,15 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
-      - name: Restore AutoCAD 2021 API from NuGet
+          dotnet-version: |
+            6.0.x
+            8.0.x
+      - name: Restore AutoCAD 2020–2024 API from NuGet
         shell: pwsh
         run: |
           dotnet restore src/acadPaletteSetXDATA/acadPaletteSetXDATA.csproj --source https://api.nuget.org/v3/index.json
           if ($LASTEXITCODE -ne 0) {
-            Write-Output '::error::NuGet restore failed. AutoCAD.NET 24.0.0 and .NET Framework 4.8 reference assemblies are required; check package availability and NuGet connectivity in the restore log above.'
+            Write-Output '::error::NuGet restore failed. AutoCAD.NET 23.1.0 and .NET Framework 4.8 reference assemblies are required; check package availability and NuGet connectivity in the restore log above.'
             exit $LASTEXITCODE
           }
       - name: Build Release / x64
@@ -51,6 +52,10 @@ jobs:
         timeout-minutes: 5
         shell: pwsh
         run: ./experiments/Test-AcadPaletteSetXDataManualInstall.ps1 -ManualInstallZipPath artifacts/release/acadPaletteSetXDATA-manual-install-v0.0.${{ github.run_number }}.zip
+      - name: Build, test and package nanoCAD 24, 25 and 26
+        timeout-minutes: 8
+        shell: pwsh
+        run: ./scripts/New-NanoCadPackage.ps1 -Version 0.0.${{ github.run_number }}
       - name: Write release metadata
         shell: pwsh
         env:
@@ -63,17 +68,21 @@ jobs:
           Commit SHA: $env:COMMIT_SHA
           Build date: $buildDate
           Configuration: Release / x64
-          Target platform: AutoCAD 2021 / .NET Framework 4.8
-          AutoCAD .NET API: 24.0.0 (NuGet, compile only)
+          Target platform: AutoCAD 2020–2024 / .NET Framework 4.8
+          AutoCAD .NET API: 23.1.0 (NuGet, compile only)
 
           acadPaletteSetXDATA-manual-install-v0.0.$env:RUN_NUMBER.zip - manual install without an installer
-          and without administrator rights (AutoCAD 2021). Extract the archive and run install.cmd, or copy
+          and without administrator rights (AutoCAD 2020–2024). Extract the archive and run install.cmd, or copy
           its AppData folder into %USERPROFILE%. AutoCAD then loads
           %APPDATA%\Autodesk\ApplicationPlugins\acadPaletteSetXDATA.bundle automatically at startup.
           See INSTALL.md in the archive (in Russian).
 
           acadPaletteSetXDATA.zip contains acadPaletteSetXDATA.dll only (NCalc for formulas is embedded in it).
-          Extract to a trusted folder and NETLOAD acadPaletteSetXDATA.dll in AutoCAD 2021.
+          Extract to a trusted folder and NETLOAD acadPaletteSetXDATA.dll in AutoCAD 2020–2024.
+
+          ncadPaletteSetXDATA-24-26-v0.0.$env:RUN_NUMBER.zip contains separate nanoCAD 24, 25 and 26
+          builds (.NET 6 / x64). Run install.cmd and NETLOAD the matching ncadPaletteSetXDATA.dll
+          from %APPDATA%\AcadPaletteSetXData\nanoCADxx. See INSTALL.md inside.
 
           A load confirmation appears in the command line. The XDATAPALETTE command shows/hides
           the XDATA palette. The plugin adds no menu and no ribbon tab (issue #53).
@@ -87,7 +96,7 @@ jobs:
         if: always()
         with:
           name: release-wpf-renders
-          path: artifacts/screenshots/release
+          path: artifacts/screenshots/
 
   release:
     name: Publish GitHub Release
@@ -107,7 +116,7 @@ jobs:
         with:
           name: acadPaletteSetXDATA-release
           path: artifacts/release
-      - name: Create draft, upload both ZIP files and publish completed release
+      - name: Create draft, upload all ZIP files and publish completed release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -115,4 +124,4 @@ jobs:
           COMMIT_SHA: ${{ github.sha }}
           RUN_NUMBER: ${{ github.run_number }}
         run: |
-          ./scripts/Publish-AcadPaletteSetXDataRelease.ps1 -Repository $env:RELEASE_REPOSITORY -Version "v0.0.$env:RUN_NUMBER" -CommitSha $env:COMMIT_SHA -ZipPath artifacts/release/acadPaletteSetXDATA.zip -ManualInstallZipPath "artifacts/release/acadPaletteSetXDATA-manual-install-v0.0.$env:RUN_NUMBER.zip" -NotesPath artifacts/release/release-notes.md
+          ./scripts/Publish-AcadPaletteSetXDataRelease.ps1 -Repository $env:RELEASE_REPOSITORY -Version "v0.0.$env:RUN_NUMBER" -CommitSha $env:COMMIT_SHA -ZipPath artifacts/release/acadPaletteSetXDATA.zip -ManualInstallZipPath "artifacts/release/acadPaletteSetXDATA-manual-install-v0.0.$env:RUN_NUMBER.zip" -NanoCadZipPath "artifacts/release/ncadPaletteSetXDATA-24-26-v0.0.$env:RUN_NUMBER.zip" -NotesPath artifacts/release/release-notes.md

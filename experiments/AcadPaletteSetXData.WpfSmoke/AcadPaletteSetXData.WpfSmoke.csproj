@@ -3,13 +3,16 @@
     <OutputType>Exe</OutputType>
     <TargetFrameworks Condition="'$(UseReleaseAssembly)' != 'true'">net48;net8.0-windows</TargetFrameworks>
     <TargetFrameworks Condition="'$(UseReleaseAssembly)' == 'true'">net48</TargetFrameworks>
+    <TargetFrameworks Condition="'$(UseReleaseAssembly)' == 'true' and '$(NanoCadVersion)' != ''">net6.0-windows</TargetFrameworks>
+    <CheckEolTargetFramework Condition="'$(TargetFramework)' == 'net6.0-windows'">false</CheckEolTargetFramework>
     <OutputPath Condition="'$(UseReleaseAssembly)' == 'true'">bin/ReleaseAssembly/$(Configuration)/</OutputPath>
     <UseWPF>true</UseWPF>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/AcadPaletteSetXData.UI/AcadPaletteSetXData.UI.csproj" Condition="'$(UseReleaseAssembly)' != 'true'" />
-    <ProjectReference Include="../../src/acadPaletteSetXDATA/acadPaletteSetXDATA.csproj" Condition="'$(UseReleaseAssembly)' == 'true'" />
+    <ProjectReference Include="../../src/acadPaletteSetXDATA/acadPaletteSetXDATA.csproj" Condition="'$(UseReleaseAssembly)' == 'true' and '$(NanoCadVersion)' == ''" />
+    <ProjectReference Include="../../src/ncadPaletteSetXDATA/ncadPaletteSetXDATA.csproj" Condition="'$(UseReleaseAssembly)' == 'true' and '$(NanoCadVersion)' != ''" />
   </ItemGroup>
   <ItemGroup>
     <None Include="../../examples/schema.json" Link="examples/schema.json" CopyToOutputDirectory="PreserveNewest" />

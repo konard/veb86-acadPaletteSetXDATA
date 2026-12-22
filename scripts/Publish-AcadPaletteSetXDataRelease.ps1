@@ -5,7 +5,8 @@ param(
     [Parameter(Mandatory)] [string] $ZipPath,
     [Parameter(Mandatory)] [string] $NotesPath,
     # Issue #39: acadPaletteSetXDATA-manual-install-<Version>.zip is published next to acadPaletteSetXDATA.zip.
-    [string] $ManualInstallZipPath
+    [string] $ManualInstallZipPath,
+    [string] $NanoCadZipPath
 )
 
 $ErrorActionPreference = 'Stop'
@@ -13,6 +14,7 @@ $PSNativeCommandUseErrorActionPreference = $false
 Set-StrictMode -Version Latest
 $assetPaths = @($ZipPath)
 if ($ManualInstallZipPath) { $assetPaths += $ManualInstallZipPath }
+if ($NanoCadZipPath) { $assetPaths += $NanoCadZipPath }
 foreach ($path in $assetPaths + $NotesPath) {
     if (-not (Test-Path $path -PathType Leaf)) { throw 'The validated ZIP files and release notes must exist before creating a release.' }
 }
@@ -22,6 +24,11 @@ if ($ManualInstallZipPath) {
     $manualName = "acadPaletteSetXDATA-manual-install-$Version.zip"
     if ((Split-Path $ManualInstallZipPath -Leaf) -cne $manualName) { throw "The manual install archive must be named $manualName." }
     $expected[$manualName] = (Get-Item $ManualInstallZipPath).Length
+}
+if ($NanoCadZipPath) {
+    $nanoName = "ncadPaletteSetXDATA-24-26-$Version.zip"
+    if ((Split-Path $NanoCadZipPath -Leaf) -cne $nanoName) { throw "The nanoCAD archive must be named $nanoName." }
+    $expected[$nanoName] = (Get-Item $NanoCadZipPath).Length
 }
 $assetNames = ($expected.Keys | Sort-Object) -join ', '
 

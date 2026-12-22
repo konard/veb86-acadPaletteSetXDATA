@@ -20,6 +20,25 @@ if (!resources.Contains("Embedded.NCalc.Core.dll") || !resources.Contains("ncadP
 if (references.Overlaps(new[] { "AcMgd", "AcDbMgd", "AcCoreMgd" }))
     throw new InvalidDataException("AutoCAD dependency in nanoCAD plugin.");
 
+if (plugin.PEHeaders.CoffHeader.Machine != Machine.Amd64)
+    throw new InvalidDataException("Expected an x64 plugin.");
+var commands = new HashSet<string>();
+foreach (var handle in metadata.CustomAttributes)
+{
+    var attribute = metadata.GetCustomAttribute(handle);
+    if (attribute.Constructor.Kind != HandleKind.MemberReference) continue;
+    var ctor = metadata.GetMemberReference((MemberReferenceHandle)attribute.Constructor);
+    if (ctor.Parent.Kind != HandleKind.TypeReference) continue;
+    var type = metadata.GetTypeReference((TypeReferenceHandle)ctor.Parent);
+    if (metadata.GetString(type.Name) != "CommandMethodAttribute") continue;
+    var data = metadata.GetBlobReader(attribute.Value);
+    if (data.ReadUInt16() != 1) throw new InvalidDataException("Invalid command attribute.");
+    commands.Add(data.ReadSerializedString()!);
+}
+foreach (var command in new[] { "XDATAPALETTE", "VELEC_SCHEMA_EDIT", "VELEC_SCHEMA_IMPORT", "VELEC_SCHEMA_EXPORT",
+    "VELEC_TEMPLATE_APPLY", "VELEC_ITEM_ADD", "VELEC_ITEM_REMOVE_LAST", "VELEC_MIGRATE", "VELEC_CHECK" })
+    if (!commands.Contains(command)) throw new InvalidDataException("Missing command " + command);
+
 var used = new HashSet<string>();
 foreach (var handle in metadata.MemberReferences)
 {
@@ -40,6 +59,10 @@ foreach (var host in new[] { "hostmgd", "hostdbmgd" })
         throw new InvalidDataException("Expected a compile-only reference to " + host);
     using var pe = new PEReader(File.OpenRead(Path.Combine(args[0], host + ".dll")));
     var md = pe.GetMetadataReader();
+    var reference = metadata.AssemblyReferences.Select(metadata.GetAssemblyReference)
+        .Single(r => metadata.GetString(r.Name).Equals(host, StringComparison.OrdinalIgnoreCase));
+    if (reference.Version != md.GetAssemblyDefinition().Version)
+        throw new InvalidDataException("Wrong SDK version for " + host);
     var reports = md.MethodDefinitions.Where(h => md.GetString(md.GetMethodDefinition(h).Name) == "Report"
         && md.GetString(md.GetTypeDefinition(md.GetMethodDefinition(h).GetDeclaringType()).Name) == "Logger")
         .Select(h => BitConverter.GetBytes(MetadataTokens.GetToken(h))).ToArray();

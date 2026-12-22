@@ -1,19 +1,16 @@
-#if NANOCAD
-using AcException = Teigha.Runtime.Exception;
-#else
-using AcException = Autodesk.AutoCAD.Runtime.Exception;
-#endif
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using AcadPaletteSetXData.Core;
 #if NANOCAD
+using AcException = Teigha.Runtime.Exception;
 using HostMgd.ApplicationServices;
 using Teigha.DatabaseServices;
 using HostMgd.EditorInput;
 using AcApplication = HostMgd.ApplicationServices.Application;
 #else
+using AcException = Autodesk.AutoCAD.Runtime.Exception;
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;

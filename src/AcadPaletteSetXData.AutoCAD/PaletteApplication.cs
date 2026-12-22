@@ -34,8 +34,13 @@ public sealed class PaletteApplication : IExtensionApplication
         if (!AutoCadStartup.IsReady("сообщение о загрузке")) return false;
         var document = AcApplication.DocumentManager.MdiActiveDocument;
         if (document == null) return false;
+#if NANOCAD
+        const string plugin = "ncadPaletteSetXDATA";
+#else
+        const string plugin = "acadPaletteSetXDATA";
+#endif
         document.Editor.WriteMessage(
-            "\nacadPaletteSetXDATA загружено. Команда XDATAPALETTE — показать/скрыть панель XDATA.\n");
+            "\n" + plugin + " загружено. Команда XDATAPALETTE — показать/скрыть панель XDATA.\n");
         return true;
     }
 

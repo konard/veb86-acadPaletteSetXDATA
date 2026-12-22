@@ -1,6 +1,10 @@
 # acadPaletteSetXDATA
 
-WPF-панель управления свойствами и XDATA для **AutoCAD 2021**, **этапы 1–5** из [ТЗ](TZ.md).
+WPF-панель управления свойствами и XDATA для **AutoCAD 2020–2024** и **nanoCAD 24–26** ([ТЗ](TZ.md)).
+
+В GitHub Release выберите [ручную установку AutoCAD](installer/manual/INSTALL.md)
+или [пакет nanoCAD](installer/nanoCAD/INSTALL.md). В пакете nanoCAD есть отдельная
+DLL для каждой версии. Загрузите через `NETLOAD` только DLL своей версии.
 
 Команда `XDATAPALETTE` показывает или скрывает единственный `PaletteSet`. Внутри —
 вертикальные вкладки **«Свойства»**, **«XDATA»**, **«Команды»**, **«Навигатор»** справа. Панель можно
@@ -183,13 +187,22 @@ WPF-содержимое следует `COLORTHEME`: `0` — тёмная те�
 Для задачи #11 добавлен отдельный автоматический цикл **acadPaletteSetXDATA.dll →
 acadPaletteSetXDATA.zip → GitHub Release** после каждого push в `main` и при ручном
 запуске Actions. Версия формируется автоматически; ZIP содержит единственную
-DLL для AutoCAD 2021 / .NET Framework 4.8 / x64 без DLL Autodesk.
+DLL для AutoCAD 2020–2024 / .NET Framework 4.8 / x64 без DLL Autodesk.
 С задачи #39 рядом публикуется `acadPaletteSetXDATA-manual-install-v<версия>.zip` —
 ручная установка без установщика в `%APPDATA%\Autodesk\ApplicationPlugins\acadPaletteSetXDATA.bundle`.
 `acadPaletteSetXDATA.dll` содержит весь плагин: регистрацию `XDATAPALETTE`,
 логику XDATA и WPF-панель с темами. Исходники общие с комплектом из трёх DLL
 для разработки и дополнительных версий AutoCAD.
 [Запуск, проверки, ошибки и повторная публикация](docs/build-release.md).
+
+Сборка релиза nanoCAD использует ModPlus.nanoCAD.API соответствующей версии.
+Например, для nanoCAD 25 выполните
+`dotnet build src/ncadPaletteSetXDATA -c Release -p:NanoCadVersion=25`.
+Результат — `src/ncadPaletteSetXDATA/bin/Release/net6.0-windows/ncadPaletteSetXDATA.dll`.
+Следующая сборка заменит файл. [Скрипт упаковки](scripts/New-NanoCadPackage.ps1)
+сохраняет каждую версию в своей папке.
+
+### Сборки AutoCAD для разработки
 
 Нужны .NET SDK 8 или новее; для запуска — Windows и соответствующая версия AutoCAD.
 Проекты используют опубликованные Autodesk пакеты API только для компиляции.
@@ -218,18 +231,18 @@ dotnet build src/AcadPaletteSetXData.AutoCAD -c Release -f net48 -p:AutoCadNet48
 Release DLL содержит их внутри). Для .NET 8 сохраните рядом также `.deps.json`. DLL AutoCAD поставляются
 самим AutoCAD, копировать их из NuGet или заменять ими установленные DLL не нужно.
 
-## Загрузка
+## Загрузка в AutoCAD
 
 **Ручная установка (рекомендуется, без прав администратора).** Распакуйте
 `acadPaletteSetXDATA-manual-install-v<версия>.zip` из GitHub Release и запустите `install.cmd`
-(или скопируйте папку `AppData` из архива в `%USERPROFILE%`). AutoCAD 2021 загрузит
+(или скопируйте папку `AppData` из архива в `%USERPROFILE%`). AutoCAD 2020–2024 загрузит
 `%APPDATA%\Autodesk\ApplicationPlugins\acadPaletteSetXDATA.bundle` автоматически при запуске;
 `uninstall.cmd` удаляет плагин. Подробно — [INSTALL.md](installer/manual/INSTALL.md).
 
 **Загрузка через `NETLOAD`:**
 
 1. Добавьте папку плагина в доверенные расположения AutoCAD (`TRUSTEDPATHS`).
-2. Распакуйте `acadPaletteSetXDATA.zip` из GitHub Release и в AutoCAD 2021 выполните
+2. Распакуйте `acadPaletteSetXDATA.zip` из GitHub Release и в AutoCAD 2020–2024 выполните
    `NETLOAD` для **`acadPaletteSetXDATA.dll`**. Дополнительные DLL плагина не нужны.
    В командной строке появится:
    `acadPaletteSetXDATA загружено. Команда XDATAPALETTE — показать/скрыть панель XDATA.`

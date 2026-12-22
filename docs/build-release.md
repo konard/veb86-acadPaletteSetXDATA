@@ -1,9 +1,11 @@
-# Автоматическая сборка и Release AutoCAD 2021
+# Сборка и выпуск для AutoCAD 2020–2024 и nanoCAD 24–26
 
 [build-release.yml](../.github/workflows/build-release.yml) при каждом `push` в
-`main` собирает **acadPaletteSetXDATA.dll** для **AutoCAD 2021 / .NET Framework 4.8 / x64**,
-проверяет результат и публикует GitHub Release с двумя архивами:
+`main` собирает **acadPaletteSetXDATA.dll** для **AutoCAD 2020–2024 / .NET Framework 4.8 / x64**,
+а также три сборки для **nanoCAD 24, 25 и 26**, проверяет результат и публикует GitHub Release с тремя архивами:
 
+- **ncadPaletteSetXDATA-24-26-v<версия>.zip** — три DLL в отдельных каталогах профиля,
+  `install.cmd`, [INSTALL.md](../installer/nanoCAD/INSTALL.md) и лицензия.
 - **acadPaletteSetXDATA.zip** — ровно один файл `acadPaletteSetXDATA.dll` в корне (для `NETLOAD`);
 - **acadPaletteSetXDATA-manual-install-v<версия>.zip** (задача #39) — ручная установка без
   установщика и без прав администратора: папка
@@ -16,7 +18,7 @@
 включая XAML и словари тем, в одну сборку. В ней зарегистрированы
 `ExtensionApplication`, `CommandClass` и команда `XDATAPALETTE`.
 После распаковки ZIP добавьте папку в `TRUSTEDPATHS` и выполните `NETLOAD`
-для **`acadPaletteSetXDATA.dll`** в AutoCAD 2021. Командная строка подтверждает
+для **`acadPaletteSetXDATA.dll`** в AutoCAD 2020–2024. Командная строка подтверждает
 загрузку и подсказывает команду; `XDATAPALETTE` показывает/скрывает панель.
 Плагин создаёт панель только при вызове команды. Если при загрузке нет активной
 DWG, сообщение выводится один раз после появления чертежа.
@@ -24,11 +26,35 @@ DWG, сообщение выводится один раз после появл
 Отдельные проекты Core/UI/AutoCAD остаются доступны для разработки и дополнительных
 версий AutoCAD; их сборки проверяются `ci.yml`. Они не требуются рядом с DLL из ZIP.
 
-API получается из официального NuGet-пакета [AutoCAD.NET 24.0.0](https://www.nuget.org/packages/AutoCAD.NET/24.0.0)
-с точной версией `[24.0.0]`. `PrivateAssets="all"` и `ExcludeAssets="runtime"`
+API получается из официального NuGet-пакета [AutoCAD.NET 23.1.0](https://www.nuget.org/packages/AutoCAD.NET/23.1.0)
+с точной версией `[23.1.0]`. `PrivateAssets="all"` и `ExcludeAssets="runtime"`
 оставляют API только для компиляции. `AcMgd.dll`, `AcDbMgd.dll`, `AcCoreMgd.dll`
 не хранятся в Git и не включаются в комплект. Любая дополнительная DLL в
 выходной папке блокирует упаковку.
+
+## Особенности nanoCAD
+
+По примеру [TeplovPrint](https://github.com/veb86/TeplovPrint-AutoCAD/pull/2)
+проект `src/ncadPaletteSetXDATA` компилирует общие исходники с символом `NANOCAD`
+и API ModPlus.nanoCAD.API.24, .25 или .26 версии 2.0.0 (.NET 6, x64).
+`hostmgd.dll` и `hostdbmgd.dll` предоставляет установленная САПР.
+`HostMgd.Windows.PaletteSet.AddVisual` принимает имя и WPF-элемент.
+В AutoCAD сохранён третий аргумент, задающий изменение размера.
+В nanoCAD тип объекта без SYSTEMTYPE отображается по имени класса .NET,
+выбор в навигаторе использует `SetImpliedSelection`, длинные отчёты остаются
+в журнале команд. При недоступной переменной COLORTHEME используется светлая тема.
+
+В Windows с .NET SDK 8, .NET Desktop Runtime 6 и PowerShell 7 выполните
+`./scripts/New-NanoCadPackage.ps1 -Version 0.0.1`. Скрипт проверяет ссылки на API,
+ресурсы и WPF каждой DLL, затем устанавливает ZIP во временный профиль и сверяет хеши.
+В API 24 и 25 проверяются также вызовы заглушек Logger.Report. Для 26 пакет
+содержит только метаданные, поэтому проверяются известные несовместимые вызовы.
+
+Для проверки в каждой САПР загрузите соответствующую DLL через NETLOAD,
+вызовите XDATAPALETTE, закрепите панель, измените размер, закройте крестиком и
+откройте снова. На копии DWG проверьте смену выделения и документа, настройки,
+импорт схемы, изменение XDATA, отмену и выбор из навигатора. При необходимости
+задайте `XDATAPALETTE_TRACE=1` перед запуском.
 
 ## Запуск и версия
 
@@ -37,7 +63,8 @@ API получается из официального NuGet-пакета [AutoC
 ```text
 push main → NuGet restore → Release / x64 → проверки → acadPaletteSetXDATA.zip
           + acadPaletteSetXDATA-manual-install-v0.0.N.zip → проверка install.cmd/uninstall.cmd
-          → draft Release с обоими ZIP → публикация готового Release
+          + ncadPaletteSetXDATA-24-26-v0.0.N.zip → проверка установки
+          → draft Release с тремя ZIP → публикация готового Release
 ```
 
 Ручной запуск: **Actions → Build and release acadPaletteSetXDATA → Run workflow → main**.
@@ -53,7 +80,7 @@ Pull request тоже собирает DLL и ZIP, запускает прове
 `Version` сборки получает тот же номер без `v`; CLR/file version закреплены
 как `0.0.0.0`, чтобы большой номер запуска не превышал лимит компонента версии.
 Описание Release содержит версию, полный commit SHA, дату сборки UTC,
-`Release / x64` и `AutoCAD 2021 / .NET Framework 4.8`.
+`Release / x64` и `AutoCAD 2020–2024 / .NET Framework 4.8`.
 
 ## Надёжность и повторный запуск
 
@@ -74,12 +101,12 @@ Pull request тоже собирает DLL и ZIP, запускает прове
 [сценарий ручной проверки](autocad-verification.md).
 
 Публикация использует `GITHUB_TOKEN` с `contents: write` только в release job.
-[GitHub CLI создаёт draft и загружает оба ZIP](https://cli.github.com/manual/gh_release_create);
+[GitHub CLI создаёт draft и загружает три ZIP](https://cli.github.com/manual/gh_release_create);
 публичным Release становится только после успешной загрузки. Сбой загрузки
 оставляет неопубликованный draft. **Re-run failed jobs** повторяет публикацию
-с прежней версией: draft дополняется обоими ZIP, уже завершённый Release того же
+с прежней версией: draft дополняется тремя ZIP, уже завершённый Release того же
 commit SHA сохраняется. Совпадение версии с другим SHA или уже опубликованный Release,
-в котором нет ровно этих двух архивов нужного размера, приводит к ошибке вместо замены
+в котором нет ровно этих трёх архивов нужного размера, приводит к ошибке вместо замены
 существующего выпуска.
 Новый ручной запуск получает новый номер версии.
 
@@ -100,7 +127,7 @@ pwsh -NoProfile -File experiments/Test-AcadPaletteSetXDataManualInstall.ps1 -Man
 состав, совпадение DLL, `PackageContents.xml` (`AppVersion` выпуска, `Win64`, `R23.1`–`R24.3`,
 `LoadOnAutoCADStartup`, существующий `ModuleName`, команды `XDATAPALETTE*`), окончания строк CRLF
 в `.cmd`, SHA-256 в `release-manifest.txt`, отказ при неверной версии или DLL Autodesk в сборке,
-а также создание, возобновление и проверку Release с двумя архивами.
+а также создание, возобновление и проверку Release с тремя архивами.
 `Test-AcadPaletteSetXDataManualInstall.ps1` на Windows CI запускает `install.cmd` из пути с пробелом,
 повторную установку поверх старой версии (удаление лишних файлов, снятие `Zone.Identifier`),
 `uninstall.cmd` и проверяет, что другие пакеты в `ApplicationPlugins` не затрагиваются.

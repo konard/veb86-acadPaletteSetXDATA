@@ -41,13 +41,12 @@ public sealed class FormulaExpressionTests
         schema.Templates.Add(new SchemaTemplate { Id = "T", Caption = "Test", Parameters = { new TemplateParameter("F") } });
         var editor = new SchemaEditorViewModel(schema);
         var field = editor.FindTemplate("T")!.Parameters.Single();
-        Assert.Equal("@@[Name]", field.InheritedDefault);
-        field.DefaultText = "=@@[Count] * 2" + new string(' ', 300);
-        Assert.Empty(new SchemaValidator().Validate(editor.Draft));
+        field.DefaultText = "=IF(@@[Count] > 0, @@[Count] * 2, \"" + new string('X', 300) + "\")";
         var snapshot = new SchemaSnapshot(Load(ParameterSchemaJson.Write(editor.Draft)));
         var source = V2("A", Pair("TEMPLATE", "t"), Pair("Count", 3), Pair("Name", "base"));
         var calculation = Calculate(source, snapshot);
         Assert.Equal("[6]", calculation.Text("G"));
+        Assert.Empty(new SchemaValidator().Validate(editor.Draft));
         Assert.Same(calculation.Formulas, Calculate(source, snapshot).Formulas);
         Assert.Equal(new[] { "F", "G" }, calculation.SetValue("Count", 4).Select(value => value.Id));
         Assert.Equal("[8]", calculation.Text("G"));
@@ -61,6 +60,8 @@ public sealed class FormulaExpressionTests
         Assert.Equal("14", XDataV2.Read(written, snapshot).Find("F")!.Value);
         field.DefaultText = "";
         Assert.Null(field.Model.Default);
+        Assert.Equal("@@[Name]", field.InheritedDefault);
+        Assert.Equal("[base]", Calculate(source, new SchemaSnapshot(Load(ParameterSchemaJson.Write(editor.Draft)))).Text("G"));
     }
 
     [Fact]

@@ -248,7 +248,10 @@ public sealed class SchemaEditorViewModel : ObservableObject
         var result = new List<string>();
         if (string.IsNullOrEmpty(id)) return result;
         foreach (var template in Draft.Templates)
-            if (template.Parameters.Any(item => ParameterSchema.SameId(item.Id, id))) result.Add("шаблон " + template.Id);
+            if (template.Parameters.Any(item => ParameterSchema.SameId(item.Id, id) ||
+                item.Default is JsonString text && Types.Find(Draft.FindParameter(item.Id)?.Type)?.Kind == ParameterKind.CalculatedString &&
+                CalculatedFormat.References(text.Value).Any(reference => ParameterSchema.SameId(reference, id))))
+                result.Add("шаблон " + template.Id);
         foreach (var other in Draft.Parameters)
         {
             if (ReferenceEquals(other, parameter)) continue;
@@ -299,7 +302,12 @@ public sealed class SchemaEditorViewModel : ObservableObject
         if (!string.IsNullOrEmpty(old) && SchemaValidator.IsValidId(value) && Draft.Parameters.Count(p => ParameterSchema.SameId(p.Id, old)) == 0)
         {
             foreach (var template in Draft.Templates)
-                foreach (var reference in template.Parameters.Where(reference => ParameterSchema.SameId(reference.Id, old))) reference.Id = value;
+                foreach (var reference in template.Parameters)
+                {
+                    if (ParameterSchema.SameId(reference.Id, old)) reference.Id = value;
+                    if (reference.Default is JsonString text && Types.Find(Draft.FindParameter(reference.Id)?.Type)?.Kind == ParameterKind.CalculatedString)
+                        reference.Default = new JsonString(RenameReference(text.Value, old!, value));
+                }
             foreach (var other in Draft.Parameters)
             {
                 if (other.Columns != null)
@@ -1067,9 +1075,10 @@ public sealed class TemplateParameterDraft : ObservableObject
         get => SchemaEditorViewModel.DefaultText(Model.Default);
         set { Model.Default = owner.ParseDefault(value, Parameter); Notify(nameof(DefaultText)); Notify(nameof(DefaultSummary)); owner.Changed(); }
     }
-    public string InheritedDefault => SchemaEditorViewModel.DefaultText(Parameter?.Default);
+    private bool IsCalculated => owner.Types.Find(Parameter?.Type)?.Kind == ParameterKind.CalculatedString;
+    public string InheritedDefault => IsCalculated ? Parameter?.Format ?? "" : SchemaEditorViewModel.DefaultText(Parameter?.Default);
     public string DefaultSummary => Model.Default is null
-        ? (Parameter?.Default is null ? "без значения по умолчанию" : "по умолчанию параметра: " + InheritedDefault)
+        ? (IsCalculated ? "формула параметра: " + InheritedDefault : Parameter?.Default is null ? "без значения по умолчанию" : "по умолчанию параметра: " + InheritedDefault)
         : "переопределено: " + DefaultText;
 
     internal void Refresh()

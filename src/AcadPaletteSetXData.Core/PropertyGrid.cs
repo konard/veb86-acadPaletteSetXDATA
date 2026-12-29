@@ -663,7 +663,8 @@ public sealed class PropertyGridViewModel : ObservableObject
     private bool Shifted(PropertyRow row, SelectionEdit edit, int from, int to)
     {
         var repeat = schema?.Parameters.FindRepeat(row.Collection);
-        var report = repeat is null ? null : RepeatItems.ShiftReport(schema!, repeat, from, to);
+        var report = repeat is null ? null : RepeatItems.ShiftReport(
+            selection.Calculations.Select(item => item.Formulas).Distinct().SelectMany(set => set.Formulas), repeat, from, to);
         var written = Request(row, edit);
         if (written && !HasError && report != null) Message = report;
         return written;
@@ -1305,11 +1306,13 @@ public sealed class PropertyGridViewModel : ObservableObject
             return Rank(right) > Rank(left) ? right : left;
         }
 
-        private static string Tip(string id, SchemaParameter? parameter, string? error)
+        private string Tip(string id, SchemaParameter? parameter, string? error)
         {
             var lines = new List<string> { id + (parameter?.Type is null ? "" : " (" + parameter.Type + ")") };
             if (!string.IsNullOrEmpty(parameter?.Description)) lines.Add(parameter!.Description!);
-            if (!string.IsNullOrEmpty(parameter?.Format)) lines.Add(parameter!.Format!);
+            if (!string.IsNullOrEmpty(parameter?.Format))
+                foreach (var format in calculations.Select(item => item.Formulas.Find(id)?.Format ?? parameter!.Format!).Distinct())
+                    lines.Add(format);
             if (error != null) lines.Add(error);
             return string.Join("\n", lines);
         }

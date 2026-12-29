@@ -107,13 +107,16 @@ public static class RepeatItems
     /// Formulas whose value depends on the records <paramref name="from"/>..<paramref name="to"/> of <paramref name="repeat"/>
     /// (directly or through other formulas), in the evaluation order.
     /// </summary>
-    public static IReadOnlyList<Formula> Formulas(SchemaSnapshot schema, SchemaParameter repeat, int from = 1, int to = int.MaxValue)
+    public static IReadOnlyList<Formula> Formulas(SchemaSnapshot schema, SchemaParameter repeat, int from = 1, int to = int.MaxValue) =>
+        Formulas(schema.Formulas, repeat, from, to);
+
+    internal static IReadOnlyList<Formula> Formulas(FormulaSet formulas, SchemaParameter repeat, int from = 1, int to = int.MaxValue)
     {
         var found = new HashSet<Formula>();
-        foreach (var formula in schema.Formulas.Formulas)
+        foreach (var formula in formulas.Formulas)
             foreach (var reference in formula.References)
                 if (NumberOf(repeat, reference) is int number && number >= from && number <= to)
-                    foreach (var dependent in schema.Formulas.Dependents(reference)) found.Add(dependent);
+                    foreach (var dependent in formulas.Dependents(reference)) found.Add(dependent);
         return found.OrderBy(formula => formula.Order).ToArray();
     }
 
@@ -122,10 +125,13 @@ public static class RepeatItems
     /// deleting (<c>from</c> = the deleted number, up to the last one) or moving (the two swapped numbers). Formulas refer
     /// to numbers, not to records, so their results now use other records; null when no formula is affected.
     /// </summary>
-    public static string? ShiftReport(SchemaSnapshot schema, SchemaParameter repeat, int from, int to = int.MaxValue)
+    public static string? ShiftReport(SchemaSnapshot schema, SchemaParameter repeat, int from, int to = int.MaxValue) =>
+        ShiftReport(schema.Formulas.Formulas, repeat, from, to);
+
+    internal static string? ShiftReport(IEnumerable<Formula> formulas, SchemaParameter repeat, int from, int to)
     {
         var lines = new List<string>();
-        foreach (var formula in schema.Formulas.Formulas)
+        foreach (var formula in formulas)
         {
             var references = formula.References.Where(reference => NumberOf(repeat, reference) is int number && number >= from && number <= to).ToArray();
             if (references.Length != 0) lines.Add(formula.Id + " (" + string.Join(", ", references) + ")");

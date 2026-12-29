@@ -135,6 +135,12 @@ public sealed class SchemaTemplate : SchemaElement
     /// <summary>Ordered references to parameters, not copies of their descriptions.</summary>
     public List<TemplateParameter> Parameters { get; } = new List<TemplateParameter>();
 
+    internal string? FormulaOverride(string id)
+    {
+        var value = Parameters.FirstOrDefault(item => ParameterSchema.SameId(item.Id, id))?.Default;
+        return value is JsonString text && text.Value.Length != 0 ? text.Value : null;
+    }
+
     /// <summary>«Устройство (DEVICE)»: the caption with the id for menus and prompts; the id without a caption.</summary>
     public string DisplayName => string.IsNullOrEmpty(Caption) || Caption == Id ? Id ?? "" : Caption + " (" + Id + ")";
 

@@ -34,6 +34,20 @@ public sealed class SchemaSnapshot
     /// <summary>Parsed <c>CalculatedString</c> formulas and their dependency graph, built once per snapshot (TZXDATA 7.3, 10.1).</summary>
     public FormulaSet Formulas => formulas ??= FormulaSet.Build(this);
 
+    private readonly Dictionary<SchemaTemplate, FormulaSet> templateFormulas = new Dictionary<SchemaTemplate, FormulaSet>();
+
+    internal FormulaSet FormulasFor(string? id, ParameterTypeRegistry types)
+    {
+        var template = id != null && templates.TryGetValue(id, out var found) ? found : null;
+        if (!ReferenceEquals(types, ParameterTypeRegistry.Default)) return FormulaSet.Build(this, types, template);
+        if (template is null) return Formulas;
+        if (templateFormulas.TryGetValue(template, out var cached)) return cached;
+        foreach (var item in template.Parameters)
+            if (item.Default is JsonString text && text.Value.Length != 0 && Formulas.Find(item.Id) != null)
+                return templateFormulas[template] = FormulaSet.Build(this, types, template);
+        return templateFormulas[template] = Formulas;
+    }
+
     private static void Add<T>(Dictionary<string, T> map, string? id, T item)
     {
         if (id != null && !map.ContainsKey(id)) map.Add(id, item);

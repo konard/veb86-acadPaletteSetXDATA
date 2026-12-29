@@ -59,7 +59,11 @@ public sealed partial class XDataPatch
         // Persist results are recalculated from the cached values of the object, without parsing XDATA again.
         var cached = values != null && ReferenceEquals(values.XData, xdata) && ReferenceEquals(values.Schema, schema) &&
             values.EntityProperties.SameAs(snapshot.EntityProperties) ? values : null;
-        ObjectCalculation Calculation() => new ObjectCalculation(cached ?? XDataV2.Read(snapshot, schema, types), culture, types);
+        ObjectValues Current() => cached ??= XDataV2.Read(snapshot, schema, types);
+        ObjectCalculation Calculation() => new ObjectCalculation(Current(), culture, types);
+        FormulaSet CurrentFormulas() => schema.FormulasFor(Current().Template, types);
+        bool UpdatesPersisted(string id) => schema.Formulas.Formulas.Any(formula => formula.Persist) &&
+            CurrentFormulas().Dependents(id).Any(formula => formula.Persist);
         IReadOnlyList<CalculatedValue>? recalculated = null;
         ObjectCalculation? calculation = null;
 
@@ -71,7 +75,7 @@ public sealed partial class XDataPatch
                 // records are added only by «+ Добавить».
                 if (schema.Parameters.FindRepeatInstance(edit.Field) is RepeatInstance item && !HasRecord(nodes, item)) return snapshot;
                 var (id, value) = SetParameter(nodes, edit, schema);
-                if (schema.Formulas.Dependents(id).Any(formula => formula.Persist))
+                if (UpdatesPersisted(id))
                     recalculated = (calculation = Calculation()).SetValue(id, value);
                 break;
             }
@@ -79,7 +83,7 @@ public sealed partial class XDataPatch
                 if (ParameterSchema.ReservedIds.Contains(edit.Field, StringComparer.OrdinalIgnoreCase))
                     throw new ArgumentException("Системный Id " + edit.Field + " не удаляется этой операцией.", nameof(edit));
                 nodes.RemoveAll(node => ParameterSchema.SameId(node.Id, edit.Field));
-                if (schema.Formulas.Find(edit.Field) is null && schema.Formulas.Dependents(edit.Field).Any(formula => formula.Persist))
+                if (schema.Formulas.Find(edit.Field) is null && UpdatesPersisted(edit.Field))
                     recalculated = (calculation = Calculation()).SetValue(edit.Field, null);
                 break;
             case SelectionEditKind.TableCell:
@@ -140,7 +144,7 @@ public sealed partial class XDataPatch
                 var repeat = EditItems(nodes, edit, schema, name);
                 if (repeat is null) return snapshot;
                 // Persist formulas over the records are recalculated from the new values of the object.
-                var persist = RepeatItems.Formulas(schema, repeat).Where(formula => formula.Persist).ToList();
+                var persist = RepeatItems.Formulas(CurrentFormulas(), repeat).Where(formula => formula.Persist).ToList();
                 if (persist.Count != 0)
                 {
                     var after = Rebuild(snapshot, xdata, app, header, nodes);

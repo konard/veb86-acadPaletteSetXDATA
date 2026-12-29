@@ -131,7 +131,7 @@ public sealed class SchemaValidator
             if (string.IsNullOrEmpty(parameter.Enum)) issues.Add(Error(SchemaIssueCode.Required, name, "enum", "не задан справочник"));
             else if (schema.FindEnum(parameter.Enum) is null) issues.Add(Error(SchemaIssueCode.UnknownReference, name, "enum", "справочник \"" + parameter.Enum + "\" не найден"));
         }
-        if (kind == ParameterKind.CalculatedString) CheckFormat(schema, parameter, name, issues);
+        if (kind == ParameterKind.CalculatedString) CheckFormat(schema, parameter.Format, name, issues);
         if (kind == ParameterKind.Table) CheckTable(schema, parameter, name, issues);
         if (kind == ParameterKind.Repeat) CheckRepeat(schema, parameter, name, issues);
         if (parameter.Editor != null) CheckEditor(parameter.Editor, kind, name, issues);
@@ -139,10 +139,10 @@ public sealed class SchemaValidator
             issues.Add(Error(SchemaIssueCode.InvalidDefault, name, "default", problem));
     }
 
-    private void CheckFormat(ParameterSchema schema, SchemaParameter parameter, string name, List<SchemaIssue> issues)
+    private void CheckFormat(ParameterSchema schema, string? format, string name, List<SchemaIssue> issues)
     {
-        if (string.IsNullOrEmpty(parameter.Format)) { issues.Add(Error(SchemaIssueCode.Required, name, "format", "не задана строка формата")); return; }
-        var fragments = CalculatedFormat.Parse(parameter.Format!, out var error);
+        if (string.IsNullOrEmpty(format)) { issues.Add(Error(SchemaIssueCode.Required, name, "format", "не задана строка формата")); return; }
+        var fragments = CalculatedFormat.Parse(format!, out var error);
         if (error != null) issues.Add(Error(SchemaIssueCode.InvalidFormat, name, "format", error));
         foreach (var reference in fragments.Where(fragment => fragment.Reference != null))
         {
@@ -267,6 +267,7 @@ public sealed class SchemaValidator
     {
         if (template.EntityTypes != null && template.EntityTypes.Any(string.IsNullOrWhiteSpace))
             issues.Add(Error(SchemaIssueCode.InvalidValue, name, "entityTypes", "пустой тип примитива"));
+        var overrides = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var reference in template.Parameters)
         {
@@ -274,18 +275,26 @@ public sealed class SchemaValidator
             var parameter = schema.FindParameter(reference.Id);
             if (parameter is null) { issues.Add(Error(SchemaIssueCode.UnknownReference, name, "parameters", "параметр \"" + reference.Id + "\" не найден")); continue; }
             if (!seen.Add(reference.Id!)) issues.Add(Error(SchemaIssueCode.DuplicateReference, name, "parameters", "параметр \"" + reference.Id + "\" повторяется"));
-            if (reference.Default != null && types.Find(parameter.Type)?.CheckValue(reference.Default, parameter, schema) is string problem)
+            if (Kind(parameter) == ParameterKind.CalculatedString && reference.Default is JsonString text)
+            {
+                if (text.Value.Length == 0) continue;
+                overrides[reference.Id!] = text.Value;
+                CheckFormat(schema, text.Value, name + " / " + reference.Id + ".default", issues);
+            }
+            else if (reference.Default != null && types.Find(parameter.Type)?.CheckValue(reference.Default, parameter, schema) is string problem)
                 issues.Add(Error(SchemaIssueCode.InvalidDefault, name, "parameters", reference.Id + ".default: " + problem));
         }
+        if (overrides.Count != 0) CheckCycles(schema, issues, overrides, name);
     }
 
     /// <summary>Depth-first search over CalculatedString → CalculatedString references; each cycle is reported once.</summary>
-    private void CheckCycles(ParameterSchema schema, List<SchemaIssue> issues)
+    private void CheckCycles(ParameterSchema schema, List<SchemaIssue> issues, Dictionary<string, string>? overrides = null, string? template = null)
     {
         var formulas = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
         foreach (var parameter in schema.Parameters)
             if (parameter.Id != null && Kind(parameter) == ParameterKind.CalculatedString && parameter.Format != null && !formulas.ContainsKey(parameter.Id))
-                formulas[parameter.Id] = CalculatedFormat.References(parameter.Format).ToList();
+                formulas[parameter.Id] = CalculatedFormat.References(
+                    overrides != null && overrides.TryGetValue(parameter.Id, out var format) ? format : parameter.Format).ToList();
         var state = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var path = new List<string>();
         void Visit(string id)
@@ -299,7 +308,8 @@ public sealed class SchemaValidator
                 else if (mark == 1)
                 {
                     var cycle = path.Skip(path.FindIndex(item => ParameterSchema.SameId(item, canonical))).Concat(new[] { canonical });
-                    issues.Add(Error(SchemaIssueCode.CyclicFormat, "Параметр " + canonical, "format", "циклическая ссылка: " + string.Join(" → ", cycle)));
+                    if (overrides != null && !cycle.Any(overrides.ContainsKey)) continue;
+                    issues.Add(Error(SchemaIssueCode.CyclicFormat, template ?? "Параметр " + canonical, "format", "циклическая ссылка: " + string.Join(" → ", cycle)));
                 }
             }
             path.RemoveAt(path.Count - 1);

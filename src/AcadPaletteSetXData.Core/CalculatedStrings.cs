@@ -13,13 +13,14 @@ public sealed class Formula
     private readonly List<string> references = new List<string>();
     private List<FormatFragment>? unresolved;
 
-    internal Formula(SchemaParameter parameter, IReadOnlyList<FormatFragment> fragments, FormulaExpression? expression = null)
+    internal Formula(SchemaParameter parameter, string? format, IReadOnlyList<FormatFragment> fragments, FormulaExpression? expression = null)
     {
-        Parameter = parameter; Fragments = fragments; Expression = expression;
+        Parameter = parameter; Format = format; Fragments = fragments; Expression = expression;
     }
 
     public string Id => Parameter.Id!;
     public SchemaParameter Parameter { get; }
+    public string? Format { get; }
     /// <summary>The text and the references of the string mode; for a formula only its references.</summary>
     public IReadOnlyList<FormatFragment> Fragments { get; }
     /// <summary>The format starts with <c>=</c>: an NCalc expression evaluated with typed values (issue #43).</summary>
@@ -87,7 +88,9 @@ public sealed class FormulaSet
         return result;
     }
 
-    public static FormulaSet Build(SchemaSnapshot schema, ParameterTypeRegistry? types = null)
+    public static FormulaSet Build(SchemaSnapshot schema, ParameterTypeRegistry? types = null) => Build(schema, types, null);
+
+    internal static FormulaSet Build(SchemaSnapshot schema, ParameterTypeRegistry? types, SchemaTemplate? template)
     {
         if (schema is null) throw new ArgumentNullException(nameof(schema));
         types ??= ParameterTypeRegistry.Default;
@@ -97,13 +100,14 @@ public sealed class FormulaSet
         {
             if (parameter.Id is null || set.byId.ContainsKey(parameter.Id) || !ReferenceEquals(schema.Parameters[parameter.Id], parameter)) continue;
             if (types.Find(parameter.Type)?.Kind != ParameterKind.CalculatedString) continue;
+            var format = template?.FormulaOverride(parameter.Id) ?? parameter.Format;
             string? error = null;
-            var expression = CalculatedFormat.IsFormula(parameter.Format) ? FormulaExpression.Compile(parameter.Format!) : null;
+            var expression = CalculatedFormat.IsFormula(format) ? FormulaExpression.Compile(format!) : null;
             var fragments = expression != null ? expression.References
-                : string.IsNullOrEmpty(parameter.Format) ? Array.Empty<FormatFragment>() : CalculatedFormat.Parse(parameter.Format!, out error);
+                : string.IsNullOrEmpty(format) ? Array.Empty<FormatFragment>() : CalculatedFormat.Parse(format!, out error);
             error ??= expression?.Error;
-            var formula = new Formula(parameter, fragments, expression);
-            if (string.IsNullOrEmpty(parameter.Format)) formula.AddError("не задан format");
+            var formula = new Formula(parameter, format, fragments, expression);
+            if (string.IsNullOrEmpty(format)) formula.AddError("не задан format");
             if (error != null) formula.AddError(error);
             set.byId.Add(parameter.Id, formula);
             parsed.Add(formula);
@@ -261,7 +265,7 @@ public sealed class ObjectCalculation
         Source = values ?? throw new ArgumentNullException(nameof(values));
         this.types = types ?? ParameterTypeRegistry.Default;
         this.culture = culture ?? CultureInfo.CurrentCulture;
-        Formulas = ReferenceEquals(this.types, ParameterTypeRegistry.Default) ? values.Schema.Formulas : FormulaSet.Build(values.Schema, this.types);
+        Formulas = values.Schema.FormulasFor(values.Template, this.types);
         Template = values.Template;
         Recalculate(Formulas.Formulas);
     }
@@ -269,7 +273,7 @@ public sealed class ObjectCalculation
     public ObjectValues Source { get; }
     public string Handle => Source.Handle;
     public SchemaSnapshot Schema => Source.Schema;
-    public FormulaSet Formulas { get; }
+    public FormulaSet Formulas { get; private set; }
     /// <summary>The template whose defaults fill missing values.</summary>
     public string? Template { get; private set; }
     /// <summary>How many formulas were evaluated; tests check that a change recalculates only dependents.</summary>
@@ -343,6 +347,7 @@ public sealed class ObjectCalculation
     public IReadOnlyList<CalculatedValue> SetTemplate(string? template)
     {
         Template = string.IsNullOrEmpty(template) ? null : template;
+        Formulas = Schema.FormulasFor(Template, types);
         return Recalculate(Formulas.Formulas);
     }
 

@@ -694,6 +694,26 @@ internal static class Program
         Pump(root);
         Invoke(ok, root);
         Check(power.DefaultText == before && editor.IsDirty == dirty, "«Ок» with the previous text must restore the draft.");
+
+        var calculated = editor.SelectedTemplate!.Parameters.Single(item => item.Id == "GC_Name");
+        editor.SelectedTemplateParameter = calculated;
+        Pump(root);
+        var list = (ListBox)window.FindName("TemplateParameterList");
+        list.ScrollIntoView(calculated);
+        Pump(root);
+        var listHeight = list.ActualHeight;
+        var formula = "=IF(@@[Power] > 0, @@[GC_HeadDevice], \"" + new string('X', 600) + "\")";
+        field.Text = formula;
+        Pump(root);
+        Invoke(ok, root);
+        Check(calculated.DefaultText == formula && listHeight > 0 && Math.Abs(list.ActualHeight - listHeight) < 1 &&
+            Math.Abs(ok.ActualWidth - okBox.Width) < 1 && Math.Abs(field.ActualHeight - fieldBox.Height) < 1,
+            "A long template formula must leave the lists and «Ок» at their original size.");
+        Save(root, Path.Combine(output, "issue76-template-formula.png"));
+        field.Text = "";
+        Pump(root);
+        Invoke(ok, root);
+        Check(editor.IsDirty == dirty, "Clearing the formula must restore the inherited format.");
     }
 
     /// <summary>

@@ -337,14 +337,16 @@
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" MinWidth="130" /><ColumnDefinition Width="200" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                 <TextBlock Text="По умолчанию в шаблоне" Style="{StaticResource FieldLabel}" />
                                 <TextBox x:Name="TemplateDefaultField" Grid.Column="1" Text="{Binding DefaultText}" AutomationProperties.Name="Значение по умолчанию в шаблоне"
-                                         ToolTip="Пусто — значение по умолчанию параметра" />
+                                         VerticalAlignment="Center" TextWrapping="NoWrap" MaxLines="1"
+                                         ToolTip="Для CalculatedString введите формулу. Пусто — использовать формулу или значение параметра." />
                                 <!-- Issue #50: «Ок» assigns the typed default without leaving the field; as high as the field, twice as wide. -->
                                 <Button x:Name="TemplateDefaultApplyButton" Grid.Column="2" Content="Ок" Margin="4,2,0,2" Padding="0" MinWidth="0" MinHeight="0"
                                         Height="{Binding ActualHeight, ElementName=TemplateDefaultField}"
                                         Width="{Binding ActualHeight, ElementName=TemplateDefaultField, Converter={StaticResource Twice}}"
                                         Click="OnApplyTemplateDefault" ToolTip="Назначить параметру значение по умолчанию в шаблоне"
                                         AutomationProperties.Name="Назначить значение по умолчанию в шаблоне" />
-                                <TextBlock Grid.Column="3" Text="{Binding DefaultSummary}" Style="{StaticResource Muted}" Margin="8,0,0,0" />
+                                <TextBlock Grid.Column="3" Text="{Binding DefaultSummary}" ToolTip="{Binding DefaultSummary}"
+                                           TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Style="{StaticResource Muted}" Margin="8,0,0,0" />
                             </Grid>
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
@@ -358,12 +360,12 @@
                                     <Button Content="←" Style="{StaticResource Small}" Margin="0,2" Command="{Binding RemoveFromTemplateCommand}" ToolTip="Убрать из шаблона" AutomationProperties.Name="Убрать из шаблона" />
                                 </StackPanel>
                                 <ListBox x:Name="TemplateParameterList" Grid.Row="1" Grid.Column="2" ItemsSource="{Binding SelectedTemplate.Parameters}"
-                                         SelectedItem="{Binding SelectedTemplateParameter}" AutomationProperties.Name="Параметры шаблона">
+                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectedItem="{Binding SelectedTemplateParameter}" AutomationProperties.Name="Параметры шаблона">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate>
                                             <StackPanel>
                                                 <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Text="{Binding DefaultSummary}" FontSize="11" Foreground="{DynamicResource PaletteMuted}" />
+                                                <TextBlock Text="{Binding DefaultSummary}" ToolTip="{Binding DefaultSummary}" TextTrimming="CharacterEllipsis" FontSize="11" Foreground="{DynamicResource PaletteMuted}" />
                                             </StackPanel>
                                         </DataTemplate>
                                     </ListBox.ItemTemplate>
